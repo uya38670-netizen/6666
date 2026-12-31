@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#10314f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="열화상점검">
+<title>열화상 카메라 측정 관리기준 메뉴얼</title>
+<style>
+:root{--n:#10314f;--t:#0f7c80;--l:#b9c7d3}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe6ec;color:#111;font:13px "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+nav{position:sticky;top:0;background:var(--n);padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;z-index:2}
+button,select{font:inherit;padding:8px 10px;border:0;border-radius:4px;background:#fff}
+#sheet{background:#fff;max-width:148mm;margin:10px auto;padding:6mm}
+h1{margin:0;background:var(--n);color:#fff;font-size:17px;padding:7px;text-align:center}
+h2{font-size:12.5px;color:var(--t);border-bottom:2px solid var(--t);margin:8px 0 4px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border:1px solid var(--l);padding:2px 4px;text-align:center;font-size:11px}
+th{background:#eaf1f5}
+input,textarea{width:100%;border:0;font:inherit;background:transparent;padding:2px}
+textarea{resize:none}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.card{border:1px solid var(--l)}
+.card b{display:block;background:var(--t);color:#fff;text-align:center;font-size:11px;padding:2px}
+label.pic{display:flex;align-items:center;justify-content:center;height:50mm;background:#f3f6f8;cursor:pointer;color:#567;text-align:center}
+label.pic img{width:100%;height:100%;object-fit:contain}
+.ttl{font-weight:bold;border-bottom:1px solid var(--l)}
+#result{font-weight:bold;font-size:13px;text-align:center;border:2px solid var(--n);padding:4px;margin-top:4px}
+.g0{background:#d9f2df}.g1{background:#fff3b0}.g2{background:#ffd29a}.g3{background:#d32f2f;color:#fff}
+.note{font-size:10px;color:#456;margin:3px 0}
+.box{border:1px solid var(--l);height:16mm}
+.box textarea{height:100%}
+@media screen and (max-width:420px){#sheet{padding:8px}label.pic{height:40vw}}
+#wk td{padding:0}#wk input{text-align:center;padding:2px 0}#wk input[type=datetime-local]{font-size:10px}#add{background:#eaf1f5;margin-top:4px;width:100%}
+.hd{text-align:center;font-weight:bold;padding:2px 0}
+@media screen{nav{padding-top:calc(8px + env(safe-area-inset-top,0px))}body{padding-bottom:env(safe-area-inset-bottom,0px)}}
+@page{size:A5 portrait;margin:6mm}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:#fff}nav{display:none}#sheet{margin:0;padding:0;max-width:none;width:136mm}
+ label.pic{height:46mm}#act textarea{height:9mm}#add{display:none}#wk input::-webkit-calendar-picker-indicator{display:none}.box{height:13mm}h2{margin:5px 0 3px}input::placeholder,textarea::placeholder{color:transparent}
+}
+</style></head><body>
+<nav>
+<select id="list" aria-label="저장 목록"></select>
+<button id="new">새 점검</button><button id="save">저장</button>
+<button id="del">삭제</button><button id="print">A5 인쇄/PDF</button><button id="csv">엑셀(CSV)</button><button id="bak">백업</button><button id="res">복원</button><input type="file" id="resf" accept=".json" hidden>
+</nav>
+<main id="sheet">
+<h1>열화상 카메라 측정 관리기준 메뉴얼</h1>
+<table>
+<tr><th>작성일자</th><td><input type="datetime-local" id="date"></td><th>담당자</th><td><input id="who"></td></tr>
+<tr><th>생산라인</th><td><input id="equip"></td><th>측정대상</th><td><input id="part"></td></tr>
+<tr><th>설비/공정</th><td><input id="product"></td><th>판정</th><td><input id="verdict" list="vd" placeholder="선택/입력"><datalist id="vd"><option value="정상"><option value="관찰"><option value="계획정비"><option value="즉시조치"></datalist></td></tr>
+</table>
+
+<h2>측정 사진</h2>
+<div class="photos" id="photos"></div>
+
+<h2>주 1회 온도 기록(℃) 및 자동 판정</h2>
+<table id="wk">
+<thead><tr><th style="width:31%">점검일시</th><th><input class="hd" maxlength="8" value="기준온도" aria-label="1번 온도칸 이름" title="눌러서 이름 수정"></th><th><input class="hd" maxlength="8" value="스팟2" aria-label="2번 온도칸 이름" title="눌러서 이름 수정"></th><th><input class="hd" maxlength="8" value="스팟3" aria-label="3번 온도칸 이름" title="눌러서 이름 수정"></th><th><input class="hd" maxlength="8" value="본체" aria-label="4번 온도칸 이름" title="눌러서 이름 수정"></th><th><input class="hd" maxlength="8" value="주위" aria-label="5번 온도칸 이름" title="눌러서 이름 수정"></th><th style="width:14%">판정</th></tr></thead>
+<tbody id="weeks"></tbody>
+</table>
+<button type="button" id="add">+ 주간 기록 추가</button>
+
+<section id="act" hidden>
+<h2>이상 조치 관리</h2>
+<table>
+<tr><th style="width:18%">원인/조치</th><td colspan="3"><textarea id="memo" rows="2"></textarea></td></tr>
+<tr><th>조치담당</th><td><input id="owner"></td><th style="width:18%">완료예정일</th><td><input type="date" id="due"></td></tr>
+<tr><th>재측정(℃)</th><td><input id="recheck" inputmode="decimal"></td><th>진행상태</th><td><select id="state"><option value="">미조치</option><option>진행중</option><option>완료</option></select></td></tr>
+</table>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const F=['date','who','equip','part','product','verdict','memo','owner','due','recheck','state','t0','c0','t1','c1'];
+const names=['실물 사진','열화상 사진'];
+let imgs=['',''],cur=null,db=null,dirty=false;
+
+$('photos').innerHTML=names.map((n,i)=>`<div class="card"><b>${n}</b>
+<label class="pic" id="p${i}"></label><input type="file" id="f${i}" accept="image/*" hidden>
+<input class="ttl" id="t${i}" placeholder="사진 타이틀"><textarea id="c${i}" rows="3" placeholder="사진 설명 내용"></textarea></div>`).join('');
+
+function show(i){$('p'+i).htmlFor='f'+i;$('p'+i).innerHTML=imgs[i]?`<img src="${imgs[i]}" alt="${names[i]}">`:`눌러서<br>${names[i]} 촬영/선택`;}
+
+names.forEach((n,i)=>$('f'+i).onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  imgs[i]=c.toDataURL('image/jpeg',.85);show(i);dirty=true;URL.revokeObjectURL(url);};
+ im.onerror=()=>alert('사진을 읽을 수 없습니다. JPG 또는 PNG로 선택해 주세요.');
+ im.src=url;e.target.value='';
+});
+
+const nowLocal=()=>{const n=new Date();return new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,16);};
+const K=['d','r','s','t','m','a'],KN=['점검일시','기준온도','스팟2 온도','스팟3 온도','본체 온도','주위온도'];
+
+function addRow(w={}){
+ const tr=document.createElement('tr');
+ tr.innerHTML=K.map((k,i)=>`<td><input data-k="${k}" aria-label="${KN[i]}" ${k==='d'?'type="datetime-local"':'inputmode="decimal"'}></td>`).join('')+'<td></td>';
+ K.forEach(k=>tr.querySelector(`[data-k=${k}]`).value=w[k]||'');
+ const d=tr.querySelector('[data-k=d]');
+ tr.addEventListener('input',e=>{if(e.target!==d&&!d.value)d.value=nowLocal();});
+ $('weeks').appendChild(tr);
+}
+const readRows=()=>[...$('weeks').rows].map(tr=>Object.fromEntries(K.map(k=>[k,tr.querySelector(`[data-k=${k}]`).value])));
+
+const G=['정상','관찰','계획정비','즉시조치'];
+function update(){
+ let prev=null,last='',bad=false;
+ [...$('weeks').rows].forEach(tr=>{
+  judge(tr);
+  const h=tr.dataset.hi===''?null:Number(tr.dataset.hi),g=tr.dataset.g;
+  if(g!==''){last=G[g];if(+g>0)bad=true;
+   if(prev!==null&&h!==null){const x=h-prev;if(x)tr.cells[K.length].textContent+=' '+(x>0?'▲':'▼')+Math.abs(x).toFixed(1);}}
+  if(h!==null)prev=h;
+ });
+ $('verdict').placeholder=last||'선택/입력';
+ const v=$('verdict').value;
+ $('act').hidden=!(bad||(v&&v!=='정상')||['memo','owner','due','recheck','state'].some(k=>$(k).value));
+}
+
+function judge(tr){
+ const num=k=>{const v=tr.querySelector(`[data-k=${k}]`).value.trim();return v===''?NaN:Number(v);};
+ const base=num('r'),p=['s','t'].map(num).filter(Number.isFinite),el=tr.cells[K.length];
+ const hi=p.length?Math.max(...p):null;
+ tr.dataset.hi=hi===null?'':hi;
+ if(hi===null||!Number.isFinite(base)){el.className='';el.textContent='';tr.dataset.g='';return;}
+ const d=hi-base,g=d>15?3:d>3?2:d>=1?1:0;
+ tr.dataset.g=g;el.className='g'+g;el.textContent=G[g];
+}
+
+const heads=()=>[...document.querySelectorAll('.hd')];
+const lastHeads=()=>{try{return JSON.parse(localStorage.getItem('thermoHeads'))}catch(e){return null}};
+function setHeads(v){heads().forEach((h,i)=>h.value=(v&&v[i]&&v[i]!==['스팟1',,,'최고'][i])?v[i]:h.defaultValue);}
+
+function fill(rec){
+ setHeads(rec?rec.heads:lastHeads());
+ cur=rec?rec.id:null;imgs=rec?[...rec.imgs]:['',''];
+ F.forEach(k=>$(k).value=rec?rec[k]||'':'');
+ if(!rec)$('date').value=nowLocal();
+ else if(rec.date&&rec.date.length===10)$('date').value=rec.date+'T00:00';
+ let w=rec?rec.weeks:null;
+ if(!w&&rec&&(rec.r||rec.s||rec.tt))w=[{d:$('date').value,r:rec.r,s:rec.s,t:rec.tt,a:rec.amb}];
+ $('weeks').innerHTML='';(w||[]).forEach(addRow);
+ while($('weeks').rows.length<5)addRow();
+ show(0);show(1);update();dirty=false;
+}
+
+const overdue=x=>{const t=(x.weeks||[]).map(w=>Date.parse(w.d)).filter(Number.isFinite);return t.length>0&&Date.now()-Math.max(...t)>7*864e5;};
+const store=m=>db.transaction('rec',m).objectStore('rec');
+function refresh(){
+ if(!db)return;
+ store('readonly').getAll().onsuccess=e=>{
+  const l=$('list');l.innerHTML='';l.add(new Option('저장 목록 ('+e.target.result.length+'건)',''));
+  e.target.result.reverse().forEach(x=>l.add(new Option(`${overdue(x)?'⚠지연 ':''}${(x.date||'').replace('T',' ')} ${x.equip||'(라인 미입력)'} ${x.part}`,x.id)));
+  l.value=cur||'';
+ };
+}
+const req=indexedDB.open('thermoA5',1);
+req.onupgradeneeded=()=>req.result.createObjectStore('rec',{keyPath:'id'});
+req.onsuccess=()=>{db=req.result;refresh();};
+req.onerror=()=>alert('이 브라우저에서는 저장할 수 없습니다. 작성 후 PDF로 보관해 주세요.');
+
+const ok=()=>!dirty||confirm('저장하지 않은 내용을 버릴까요?');
+$('sheet').addEventListener('input',e=>{dirty=true;update();});
+$('add').onclick=()=>{addRow();update();dirty=true;};
+$('save').onclick=()=>{
+ if(!db)return alert('저장할 수 없습니다. PDF로 보관해 주세요.');
+ const rec={id:cur||Date.now(),imgs};F.forEach(k=>rec[k]=$(k).value);rec.weeks=readRows();rec.heads=heads().map(h=>h.value.trim()||h.defaultValue);
+ try{localStorage.setItem('thermoHeads',JSON.stringify(rec.heads))}catch(e){}
+ const q=store('readwrite').put(rec);
+ q.transaction.oncomplete=()=>{cur=rec.id;dirty=false;refresh();alert('저장했습니다.');};
+ q.transaction.onabort=()=>alert('저장 실패: 저장 공간을 확인해 주세요.');
+};
+$('list').onchange=e=>{const id=Number(e.target.value);if(!id||!ok())return refresh();store('readonly').get(id).onsuccess=ev=>{fill(ev.target.result);refresh();};};
+$('new').onclick=()=>{if(ok()){fill();refresh();}};
+$('del').onclick=()=>{if(cur&&db&&confirm('이 점검 기록을 삭제할까요?'))store('readwrite').delete(cur).transaction.oncomplete=()=>{fill();refresh();};};
+$('print').onclick=()=>print();
+
+async function download(name,text,type){
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent);
+ const f=new File([text],name,{type});
+ if(ios&&navigator.canShare&&navigator.canShare({files:[f]})){
+  try{await navigator.share({files:[f]});return;}catch(e){if(e.name==='AbortError')return;}
+ }const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+const all=f=>{if(!db)return alert('저장 기능을 사용할 수 없습니다.');store('readonly').getAll().onsuccess=e=>f(e.target.result);};
+const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&isNaN(Number(v)))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+$('csv').onclick=()=>all(list=>{
+ const rows=[['생산라인','측정대상','설비/공정','담당자','점검일시','온도칸1 이름','온도1','온도칸2 이름','온도2','온도칸3 이름','온도3','본체','주위','기록 판정','원인/조치','조치담당','완료예정일','재측정','진행상태']];
+ list.forEach(x=>(x.weeks||[]).filter(w=>['r','s','t','m'].some(k=>w[k])).forEach(w=>{const h=x.heads||['스팟1','스팟2','스팟3'];
+  rows.push([x.equip,x.part,x.product,x.who,w.d,h[0],w.r,h[1],w.s,h[2],w.t,w.m,w.a,x.verdict,x.memo,x.owner,x.due,x.recheck,x.state||'']);}));
+ download('열화상_점검대장.csv','\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv');
+});
+$('bak').onclick=()=>all(list=>download('열화상_백업_'+nowLocal().slice(0,10)+'.json',JSON.stringify(list),'application/json'));
+$('res').onclick=()=>$('resf').click();
+$('resf').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file||!db)return;
+ try{
+  const list=JSON.parse(await file.text());
+  const good=x=>Number.isFinite(x.id)&&Array.isArray(x.imgs)&&x.imgs.every(v=>v===''||/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v));
+  if(!Array.isArray(list)||!list.every(good))throw 0;
+  if(!confirm(list.length+'건을 복원합니다. 같은 기록은 덮어씁니다.'))return;
+  const st=store('readwrite');list.forEach(x=>st.put(x));
+  st.transaction.oncomplete=()=>{refresh();alert('복원했습니다.');};
+ }catch(err){alert('백업 파일을 읽을 수 없습니다.');}
+};
+fill();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script></body></html>
